@@ -1,0 +1,74 @@
+{
+  "name": "@versu/plugin-python",
+  "version": "0.1.0",
+  "description": "Versu Python Plugin",
+  "type": "module",
+  "main": "dist/index.js",
+  "exports": {
+    ".": {
+      "import": "./dist/index.js"
+    }
+  },
+  "scripts": {
+    "prebuild": "node scripts/generate-version.js",
+    "build": "tsc --project tsconfig.json --outDir dist",
+    "test": "vitest --passWithNoTests",
+    "test:coverage": "vitest --coverage --passWithNoTests",
+    "lint": "eslint 'src/**/*.ts'",
+    "format": "prettier --write src/**/*.ts"
+  },
+  "keywords": [
+    "versu",
+    "plugin",
+    "python",
+    "pyproject",
+    "uv",
+    "poetry",
+    "hatch",
+    "workspaces",
+    "semantic-versioning",
+    "conventional-commits",
+    "version-engine",
+    "dependency-cascade",
+    "monorepo"
+  ],
+  "author": "tvcsantos",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/versuhq/plugin-python.git"
+  },
+  "bugs": {
+    "url": "https://github.com/versuhq/plugin-python/issues"
+  },
+  "homepage": "https://github.com/versuhq/plugin-python#readme",
+  "files": [
+    "dist"
+  ],
+  "types": "dist/index.d.ts",
+  "dependencies": {
+    "execa": "^10.2.1",
+    "fast-glob": "^3.3.3",
+    "smol-toml": "^1.9.1"
+  },
+  "peerDependencies": {
+    "@versu/core": "^6.0.0"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^24.19.4",
+    "@versu/core": "^6.0.0",
+    "@vitest/coverage-v8": "^5.1.2",
+    "eslint": "^10.16.0",
+    "prettier": "^3.10.1",
+    "typescript": "^6.0.3",
+    "typescript-eslint": "^8.74.0",
+    "vitest": "^5.1.2"
+  },
+  "engines": {
+    "node": ">=24"
+  },
+  "allowScripts": {
+    "fsevents@2.3.3": true
+  }
+}

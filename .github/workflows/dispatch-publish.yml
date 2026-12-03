@@ -1,0 +1,45 @@
+name: Publish
+
+# Runs for the tag a release pushes (the release job pushes with a token
+# whose pushes trigger workflows). Can also be run by hand at a tag:
+# gh workflow run dispatch-publish.yml --ref <tag>
+on:
+  push:
+    tags:
+      - "v*"
+  workflow_dispatch:
+
+jobs:
+  publish:
+    name: Publish
+    runs-on: ubuntu-latest
+    # A manual run must be at a release tag
+    if: startsWith(github.ref, 'refs/tags/v')
+
+    permissions:
+      id-token: write
+      contents: read
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          registry-url: "https://registry.npmjs.org"
+          cache: "npm"
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build all packages
+        run: npm run build
+
+      - name: Test all packages
+        run: npm test
+
+      - name: Publish
+        run: |
+          npm publish --access public
