@@ -1,0 +1,80 @@
+name: Release (Manual)
+
+on:
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Preview the release without writing or pushing"
+        type: boolean
+        default: false
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  release:
+    name: Release
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          fetch-depth: 0 # Full history for commit analysis
+          # Pushes made with the default GITHUB_TOKEN trigger no workflows.
+          # With this token, the release's tag push triggers
+          # dispatch-publish.yml (on: push: tags).
+          token: ${{ secrets.RELEASE_TOKEN }}
+
+      - name: Use Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+
+      - name: Configure Git identity
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Install Versu Node Plugin
+        run: npm i -g @versu/plugin-node
+
+      # Two-stage release: prepare writes the new version and changelog
+      # without touching git, the tree is built and tested, and only then
+      # does finalize commit, push and tag. A failed build or test leaves
+      # nothing committed, pushed or tagged.
+      - name: Prepare release
+        id: prepare
+        uses: versuhq/versu@v6
+        with:
+          mode: prepare
+          strip-module-prefix: true
+          tag-version-prefix: v
+          dry-run: ${{ inputs.dry-run }}
+
+      # Build outputs (dist/, version.ts, coverage/) are git-ignored, so
+      # finalize leaves them out of the release commit.
+      - name: Build and test the release
+        if: steps.prepare.outputs.bumped == 'true' && !inputs.dry-run
+        run: |
+          npm ci
+          npm run build
+          npm test
+
+      # Finalize commits, pushes and tags, then creates the GitHub release.
+      # Tag naming comes from the state prepare saved. The tag push triggers
+      # dispatch-publish.yml.
+      # Skipped on dry runs: a dry-run prepare saves no state, so there is
+      # nothing to finalize.
+      - name: Finalize release
+        id: versu
+        if: ${{ !inputs.dry-run }}
+        uses: versuhq/versu@v6
+        with:
+          mode: finalize
+          dry-run: ${{ inputs.dry-run }}
+          create-releases: true
