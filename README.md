@@ -8,10 +8,35 @@
 
 Python adapter plugin for Versu. Provides support for detecting and updating versions in `pyproject.toml` projects, including uv workspace monorepos, Poetry projects and Hatch projects that keep their version in code.
 
+See the [Python Plugin documentation](https://versuhq.github.io/tools/python-plugin) for the full guide, including pre-release flows.
+
 ## Installation
+
+With the core library:
 
 ```bash
 npm install @versu/core @versu/plugin-python
+```
+
+With the CLI:
+
+```bash
+npm install -g @versu/cli @versu/plugin-python
+```
+
+With the [GitHub Action](https://versuhq.github.io/tools/github-action): Versu runs on Node.js, so a Python project's release job needs Node as well. The action ships only the core engine, so install the plugin in the job before the action runs:
+
+```yaml
+- uses: actions/setup-node@v7
+  with:
+    node-version: 24
+
+# Only when the project has a uv.lock or poetry.lock (see Lockfile synchronization)
+- uses: astral-sh/setup-uv@v7
+
+- run: npm i -g @versu/plugin-python
+
+- uses: versuhq/versu@v6
 ```
 
 ## Usage
@@ -30,6 +55,13 @@ const result = await versu.release({
 ```
 
 To run your own steps between writing the new versions and committing them (code generation, builds, tests), use `versu.prepare()` and then `prepared.finalize()`. See [Two-Stage Release](https://versuhq.github.io/guide/advanced/two-stage-release).
+
+With the CLI, run Versu as usual:
+
+```bash
+versu run                   # adapter auto-detected
+versu run --adapter python  # or chosen explicitly
+```
 
 ## Auto-Detection
 
@@ -72,11 +104,14 @@ Versu computes semantic versions and tags releases with them. Python packaging n
 | `1.2.0-beta.0` | `1.2.0b0` |
 | `1.2.0-rc.1` | `1.2.0rc1` |
 | `1.2.0-dev.4` | `1.2.0.dev4` |
+| `1.2.0-alpha.1.dev.2` | `1.2.0a1.dev2` |
 | `1.2.0-alpha.20261203.915.0` (timestamp versions) | `1.2.0a0.dev202612030915` |
 | `1.2.0-dev.20261203.915.0` (timestamp versions) | `1.2.0.dev202612030915` |
 | `1.2.0+build.5` | `1.2.0+build.5` |
 
 Use a pre-release identifier of `alpha`, `beta`, `rc` or `dev`. Other identifiers have no PEP 440 form and fail the release. PyPI rejects local versions (`+build.5`), so leave build metadata off for packages you publish there.
+
+Tags keep the semantic version. A release candidate writes `1.2.0rc1` to the project, and its tag is `acme@1.2.0-rc.1` (or `v1.2.0-rc.1` in a single-module repository with a `v` prefix). Match tags in that form when a workflow filters on them.
 
 Existing versions with an epoch (`1!2.0`), a post-release (`2.0.post1`) or more than three release segments (`1.2.3.4`) cannot be converted and fail detection. Versions with one or two segments are read as three (`1.2` is `1.2.0`).
 
@@ -102,6 +137,12 @@ After a `pyproject.toml` or Hatch version file changes, the plugin synchronizes 
 | `poetry.lock` | `poetry lock` (Poetry 2), or `poetry lock --no-update` (Poetry 1.x) |
 
 Both commands keep existing pins and only refresh what changed. When `uv` or `poetry` is not installed, the plugin logs a warning and leaves that lockfile as it is. When the command runs and fails, the update fails rather than leaving changed projects with stale lockfiles.
+
+In CI, install the tool in the release job before Versu runs, with `astral-sh/setup-uv` for uv or `pipx install poetry` for Poetry. Otherwise the release commit carries a lockfile that no longer matches the new versions.
+
+### Publishing
+
+The plugin only renumbers packages. Building and uploading to PyPI stays in your pipeline, for example with `uv build` and `pypa/gh-action-pypi-publish` in a workflow that runs at each release tag. The [agent skill](https://versuhq.github.io/tools/agent-skill) can write that workflow for you.
 
 ## 📄 License
 
