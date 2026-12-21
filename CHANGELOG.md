@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 <!-- Next Version Placeholder -->
 
+## [0.2.1](https://github.com/versuhq/plugin-python/compare/v0.2.0...v0.2.1) - 2026-12-21
+
+### 📝 Documentation
+
+* Cover CLI and GitHub Action setup, tags and publishing in the README ([aea1d98](https://github.com/versuhq/plugin-python/commit/aea1d9844133b56c6163b0a5f2b33727ef858072))
+
 ## [0.2.0](https://github.com/versuhq/plugin-python/releases/tag/v0.2.0) - 2026-12-21
 
 ### ✨ Features
